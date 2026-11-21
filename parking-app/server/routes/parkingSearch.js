@@ -74,7 +74,7 @@ function createParkingSearchRouter(pool) {
           available_until
         FROM parking_spaces
         WHERE ${conditions.join(" AND ")}
-        ORDER BY location ASC, id ASC
+        ORDER BY available_from ASC NULLS LAST, available_date ASC, id ASC
       `;
 
       const result = await pool.query(query, values);
