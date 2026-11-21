@@ -1,37 +1,48 @@
-
 const express = require("express");
+
+const PAGE_SIZE = 10;
 
 function createParkingSearchRouter(pool) {
   const router = express.Router();
 
   router.get("/search", async (req, res) => {
     try {
-      const location =
-        typeof req.query.location === "string"
-          ? req.query.location.trim()
-          : "";
-
-      const date =
-        typeof req.query.date === "string"
-          ? req.query.date.trim()
-          : "";
+      const {
+        location: locationQuery = "",
+        date: dateQuery = "",
+        page: pageQuery = "1"
+      } = req.query;
 
       if (
-        (req.query.location !== undefined &&
-          typeof req.query.location !== "string") ||
-        (req.query.date !== undefined &&
-          typeof req.query.date !== "string")
+        typeof locationQuery !== "string" ||
+        typeof dateQuery !== "string"
       ) {
         return res.status(400).json({
           error: "Invalid search parameters"
         });
       }
 
+      if (typeof pageQuery !== "string" || !/^[1-9]\d*$/.test(pageQuery)) {
+        return res.status(400).json({
+          error: "Page must be a positive integer"
+        });
+      }
+
+      const page = Number(pageQuery);
+      const offset = (page - 1) * PAGE_SIZE;
+
+      if (!Number.isSafeInteger(offset)) {
+        return res.status(400).json({
+          error: "Page must be a positive integer"
+        });
+      }
+
+      const location = locationQuery.trim();
+      const date = dateQuery.trim();
+
       if (date) {
         const validFormat = /^\d{4}-\d{2}-\d{2}$/.test(date);
-
         const parsed = new Date(`${date}T00:00:00Z`);
-
         const validDate =
           validFormat &&
           !Number.isNaN(parsed.getTime()) &&
@@ -49,40 +60,52 @@ function createParkingSearchRouter(pool) {
 
       if (location) {
         values.push(`%${location}%`);
-
-        conditions.push(
-          `location ILIKE $${values.length}`
-        );
+        conditions.push(`location ILIKE $${values.length}`);
       }
 
       if (date) {
         values.push(date);
-
-        conditions.push(
-          `available_date = $${values.length}::date`
-        );
+        conditions.push(`available_date = $${values.length}::date`);
       }
 
+      const limitParameter = values.length + 1;
+      const offsetParameter = values.length + 2;
+
       const query = `
-        SELECT
-          id,
-          location,
-          address,
-          is_available,
-          available_date,
-          available_from,
-          available_until
-        FROM parking_spaces
-        WHERE ${conditions.join(" AND ")}
-        ORDER BY available_from ASC NULLS LAST, available_date ASC, id ASC
+        WITH matching_spaces AS (
+          SELECT id, location, address, is_available, available_date,
+                 available_from, available_until
+          FROM parking_spaces
+          WHERE ${conditions.join(" AND ")}
+        ),
+        matching_count AS (
+          SELECT COUNT(*) AS total FROM matching_spaces
+        )
+        SELECT page_spaces.*, matching_count.total
+        FROM matching_count
+        LEFT JOIN LATERAL (
+          SELECT *
+          FROM matching_spaces
+          ORDER BY available_from ASC NULLS LAST, available_date ASC, id ASC
+          LIMIT $${limitParameter} OFFSET $${offsetParameter}
+        ) AS page_spaces ON TRUE
+        ORDER BY page_spaces.available_from ASC NULLS LAST,
+                 page_spaces.available_date ASC, page_spaces.id ASC
       `;
 
-      const result = await pool.query(query, values);
+      const result = await pool.query(query, [...values, PAGE_SIZE, offset]);
+      const total = Number(result.rows[0]?.total ?? 0);
+      const parkingSpaces = result.rows
+        .filter((row) => row.id !== null)
+        .map(({ total: _total, ...space }) => space);
 
       return res.status(200).json({
         success: true,
-        count: result.rows.length,
-        parkingSpaces: result.rows
+        count: parkingSpaces.length,
+        parkingSpaces,
+        page,
+        total,
+        totalPages: Math.ceil(total / PAGE_SIZE)
       });
     } catch (error) {
       console.error("Parking search error:", error);
