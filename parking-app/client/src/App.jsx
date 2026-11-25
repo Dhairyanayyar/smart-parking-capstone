@@ -1,3 +1,4 @@
+import { Profile, PasswordReset } from "./AccountForms";
 import ParkingSearch from "./ParkingSearch";
 
 import AdminDashboard from "./AdminDashboard";
@@ -11,7 +12,11 @@ export default function App() {
   const [checking, setChecking] = useState(true);
   const [busy, setBusy] = useState(false);
 
-  const [screen, setScreen] = useState("account");
+  const [screen, setScreen] = useState(
+    window.location.pathname === "/reset-password" ? "reset" : "account"
+  );
+  const [selectedSpaceId, setSelectedSpaceId] = useState(null);
+  const [cancellingId, setCancellingId] = useState(null);
   const [reservations, setReservations] = useState([]);
   const [loadingReservations, setLoadingReservations] = useState(false);
 
@@ -167,6 +172,23 @@ export default function App() {
     }
   }
 
+  async function cancelReservation(id) {
+    if (!window.confirm("Cancel this reservation?")) return;
+    setCancellingId(id);
+    setNotice(null);
+    try {
+      const { reservation } = await api(`/reservations/${id}/cancel`, "PATCH");
+      setReservations((items) => items.map((item) =>
+        item.id === id ? { ...item, ...reservation, can_cancel: false } : item
+      ));
+      setNotice({ type: "success", text: "Reservation cancelled." });
+    } catch (error) {
+      showError(error);
+    } finally {
+      setCancellingId(null);
+    }
+  }
+
   // Opens the administrator dashboard.
   function showAdminDashboard() {
     if (!user || user.role !== "admin") {
@@ -254,7 +276,12 @@ export default function App() {
       </header>
 
       <main className="card">
-        {checking ? (
+        {screen === "forgot" || screen === "reset" ? (
+          <PasswordReset fromLink={screen === "reset"} onBack={() => {
+            if (screen === "reset") window.history.replaceState(null, "", "/");
+            setScreen("account");
+          }} />
+        ) : checking ? (
           <p role="status">
             Checking your session…
           </p>
@@ -278,7 +305,12 @@ export default function App() {
 
                 <AdminDashboard />
               </>
-             ) : user && screen === "search" ? (
+             ) : user && screen === "profile" ? (
+              <>
+                <button type="button" className="link" onClick={showAccount}>Back to Account</button>
+                <Profile onUpdated={setUser} />
+              </>
+            ) : user && screen === "search" ? (
               <>
                 <button
                   type="button"
@@ -287,7 +319,10 @@ export default function App() {
                 >
                   Back to Account
                 </button>
-                <ParkingSearch />
+                <ParkingSearch onSelect={user.role === "admin" ? undefined : (id) => {
+                  setSelectedSpaceId(id);
+                  setScreen("booking");
+                }} />
               </>
             ) : user && screen === "booking" ? (
   <>
@@ -299,7 +334,7 @@ export default function App() {
       Back to Account
     </button>
 
-    <ParkingBooking onBooked={showReservations} />
+    <ParkingBooking onBooked={showReservations} initialSpaceId={selectedSpaceId} />
   </>
 ) : user && screen === "reservations" ? (
               <>
@@ -370,6 +405,12 @@ export default function App() {
                           <strong>Status:</strong>{" "}
                           {reservation.status}
                         </p>
+                        {reservation.can_cancel && (
+                          <button type="button" disabled={cancellingId !== null}
+                            onClick={() => cancelReservation(reservation.id)}>
+                            {cancellingId === reservation.id ? "Cancelling…" : "Cancel reservation"}
+                          </button>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -417,12 +458,17 @@ export default function App() {
                       Search Available Parking
                     </button>
 
+                    <button type="button" onClick={() => setScreen("profile")}>
+                      My Profile
+                    </button>
+
                     {/* Regular users can find and book parking spaces. */}
                     {user.role !== "admin" && (
                       <button
                         type="button"
                         onClick={() => {
                           setNotice(null);
+                          setSelectedSpaceId(null);
                           setScreen("booking");
                         }}
                         data-cy="find-parking"
@@ -537,6 +583,11 @@ export default function App() {
                         ? "New here? Create an account"
                         : "Already registered? Sign in"}
                     </button>
+                    {mode === "login" && (
+                      <button type="button" className="link" onClick={() => setScreen("forgot")}>
+                        Forgot password?
+                      </button>
+                    )}
                   </>
                 )}
               </>

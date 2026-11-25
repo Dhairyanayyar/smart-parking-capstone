@@ -1,4 +1,3 @@
-
 const express = require("express");
 const requireAdmin = require("../middleware/requireAdmin");
 
@@ -266,6 +265,12 @@ module.exports = (pool) => {
         message: "Parking space deleted successfully."
       });
     } catch (error) {
+      if (error.code === "23503") {
+        return res.status(409).json({
+          message: "This space has reservation history. Mark it unavailable instead."
+        });
+      }
+
       next(error);
     }
   });

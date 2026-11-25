@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { api } from "./api";
 
-export default function ParkingBooking({ onBooked }) {
+export default function ParkingBooking({ onBooked, initialSpaceId }) {
   const [spaces, setSpaces] = useState([]);
   const [selected, setSelected] = useState(null);
   const [startTime, setStartTime] = useState("");
@@ -35,7 +35,9 @@ export default function ParkingBooking({ onBooked }) {
 
     try {
       const data = await api("/parking-spaces");
-      setSpaces(data.parkingSpaces || []);
+      const availableSpaces = data.parkingSpaces || [];
+      setSpaces(availableSpaces);
+      return availableSpaces;
     } catch (error) {
       showError(
         error.message || "Unable to load parking spaces."
@@ -46,8 +48,24 @@ export default function ParkingBooking({ onBooked }) {
   }
 
   useEffect(() => {
-    loadSpaces();
+    loadSpaces().then((availableSpaces) => {
+      if (initialSpaceId == null || !availableSpaces) return;
+      const space = availableSpaces.find((item) => item.id === initialSpaceId);
+      if (space) {
+        selectSpace(space);
+      } else {
+        showError("That parking space is no longer available.");
+      }
+    });
   }, []);
+
+  function selectSpace(space) {
+    setSelected(space);
+    setStartTime(formatTime(space.available_from));
+    setEndTime(formatTime(space.available_until));
+    setMessage("");
+    setMessageType("");
+  }
 
   async function bookParking(event) {
     event.preventDefault();
@@ -187,17 +205,7 @@ export default function ParkingBooking({ onBooked }) {
             <button
               type="button"
               disabled={loading}
-              onClick={() => {
-                setSelected(space);
-                setStartTime(
-                  formatTime(space.available_from)
-                );
-                setEndTime(
-                  formatTime(space.available_until)
-                );
-                setMessage("");
-                setMessageType("");
-              }}
+              onClick={() => selectSpace(space)}
             >
               Book This Space
             </button>

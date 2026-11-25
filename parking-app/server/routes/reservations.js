@@ -30,7 +30,7 @@ module.exports = (pool) => {
           available_until
         FROM parking_spaces
         WHERE is_available = TRUE
-          AND available_date >= CURRENT_DATE
+          AND available_date + available_until > CURRENT_TIMESTAMP AT TIME ZONE 'America/Toronto'
           AND available_from IS NOT NULL
           AND available_until IS NOT NULL
         ORDER BY available_date, location, space_number
@@ -116,9 +116,15 @@ module.exports = (pool) => {
       const from = String(space.available_from || "").slice(0, 5);
       const until = String(space.available_until || "").slice(0, 5);
 
+      const localNow = new Intl.DateTimeFormat("sv-SE", {
+        timeZone: "America/Toronto",
+        dateStyle: "short",
+        timeStyle: "medium"
+      }).format(new Date()).replace(",", "");
+
       if (
         space.available_date !== reservationDate ||
-        reservationDate < new Date().toISOString().slice(0, 10) ||
+        `${reservationDate} ${startTime}:00` <= localNow ||
         startTime < from ||
         endTime > until
       ) {
@@ -214,6 +220,37 @@ module.exports = (pool) => {
     }
   });
 
+  // Cancel only an upcoming reservation owned by the signed-in user.
+  router.patch("/reservations/:id/cancel", requireLogin, async (req, res) => {
+    const id = Number(req.params.id);
+    if (!/^[1-9]\d*$/.test(req.params.id) || id > 2147483647) {
+      return res.status(400).json({ message: "Invalid reservation ID." });
+    }
+
+    try {
+      const result = await pool.query(
+        `UPDATE reservations
+         SET status = 'cancelled'
+         WHERE id = $1 AND user_id = $2 AND status = 'active'
+           AND reservation_date + start_time >
+               CURRENT_TIMESTAMP AT TIME ZONE 'America/Toronto'
+         RETURNING id, status`,
+        [id, req.session.userId]
+      );
+
+      if (!result.rows.length) {
+        return res.status(404).json({
+          message: "No upcoming active reservation found for this account."
+        });
+      }
+
+      return res.json({ reservation: result.rows[0] });
+    } catch (error) {
+      console.error("Cancellation error:", error.message);
+      return res.status(500).json({ message: "Unable to cancel the reservation." });
+    }
+  });
+
   // GET reservation history for the logged-in user.
   router.get("/reservations", requireLogin, async (req, res) => {
     try {
@@ -227,6 +264,8 @@ module.exports = (pool) => {
           start_time,
           end_time,
           status,
+          status = 'active' AND reservation_date + start_time >
+            CURRENT_TIMESTAMP AT TIME ZONE 'America/Toronto' AS can_cancel,
           created_at
         FROM reservations
         WHERE user_id = $1

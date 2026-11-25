@@ -1,7 +1,7 @@
 import { useState } from "react";
 import "./ParkingSearch.css";
 
-export default function ParkingSearch() {
+export default function ParkingSearch({ onSelect }) {
   const [location, setLocation] = useState("");
   const [date, setDate] = useState("");
   const [submittedFilters, setSubmittedFilters] = useState(null);
@@ -9,21 +9,13 @@ export default function ParkingSearch() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  function handleSearch(event) {
-    event.preventDefault();
-
-    const filters = { location: location.trim(), date };
-    setSubmittedFilters(filters);
-    setResults(null);
-    loadPage(filters, 1);
-  }
-
-  async function loadPage(filters, page) {
+  async function loadResults(filters, page) {
     setLoading(true);
     setError("");
 
     try {
       const params = new URLSearchParams({ page: String(page) });
+
       if (filters.location) {
         params.set("location", filters.location);
       }
@@ -37,17 +29,24 @@ export default function ParkingSearch() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          data.error || data.message || "Unable to search parking spaces"
-        );
+        throw new Error(data.error || data.message || "Unable to search parking spaces.");
       }
 
       setResults(data);
-    } catch (err) {
-      setError(err.message || "An unexpected error occurred");
+    } catch (error) {
+      setResults(null);
+      setError(error.message || "Unable to search parking spaces.");
     } finally {
       setLoading(false);
     }
+  }
+
+  function handleSearch(event) {
+    event.preventDefault();
+    const filters = { location: location.trim(), date };
+    setSubmittedFilters(filters);
+    setResults(null);
+    loadResults(filters, 1);
   }
 
   function clearFilters() {
@@ -75,7 +74,7 @@ export default function ParkingSearch() {
           </label>
 
           <label>
-            Available Date
+            Date
             <input
               type="date"
               value={date}
@@ -84,21 +83,15 @@ export default function ParkingSearch() {
           </label>
         </div>
 
-        <div className="search-actions">
-          <button type="submit" disabled={loading}>
-            {loading ? "Searching..." : "Search Parking"}
-          </button>
-          <button type="button" onClick={clearFilters} disabled={loading}>
-            Clear Filters
-          </button>
-        </div>
+        <button type="submit" disabled={loading}>
+          {loading ? "Searching..." : "Search Parking"}
+        </button>
+        <button type="button" onClick={clearFilters} disabled={loading}>
+          Clear
+        </button>
       </form>
 
-      {error && (
-        <p role="alert" className="search-error">
-          {error}
-        </p>
-      )}
+      {error && <p role="alert" className="search-error">{error}</p>}
 
       {results && (
         <p role="status">
@@ -113,36 +106,37 @@ export default function ParkingSearch() {
           <article className="parking-card" key={space.id}>
             <h3>{space.location}</h3>
             <p><strong>Address:</strong> {space.address || "Not available"}</p>
-            <p>
-              <strong>Date:</strong>{" "}
-              {space.available_date?.slice(0, 10) || "Not specified"}
-            </p>
+            <p><strong>Date:</strong> {space.available_date?.slice(0, 10)}</p>
             <p>
               <strong>Hours:</strong>{" "}
-              {space.available_from || "N/A"} – {space.available_until || "N/A"}
+              {space.available_from?.slice(0, 5)} – {space.available_until?.slice(0, 5)}
             </p>
-            <span className="available-label">Available</span>
+            {onSelect && (
+              <button type="button" onClick={() => onSelect(space.id)}>
+                Choose times
+              </button>
+            )}
           </article>
         ))}
       </div>
 
-      {results && (results.totalPages > 1 || results.page > 1) && (
-        <nav className="search-actions" aria-label="Parking search pages">
+      {results?.totalPages > 1 && (
+        <div className="pagination">
           <button
             type="button"
             disabled={loading || results.page <= 1}
-            onClick={() => loadPage(submittedFilters, results.page - 1)}
+            onClick={() => loadResults(submittedFilters, results.page - 1)}
           >
             Previous
           </button>
           <button
             type="button"
             disabled={loading || results.page >= results.totalPages}
-            onClick={() => loadPage(submittedFilters, results.page + 1)}
+            onClick={() => loadResults(submittedFilters, results.page + 1)}
           >
             Next
           </button>
-        </nav>
+        </div>
       )}
     </section>
   );
