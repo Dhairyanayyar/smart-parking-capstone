@@ -55,7 +55,11 @@ function createParkingSearchRouter(pool) {
         }
       }
 
-      const conditions = ["is_available = TRUE"];
+      const conditions = [
+        "is_available = TRUE",
+        "available_date + available_until > CURRENT_TIMESTAMP AT TIME ZONE 'America/Toronto'",
+        "available_from IS NOT NULL"
+      ];
       const values = [];
 
       if (location) {
