@@ -1,4 +1,3 @@
-
 const path = require("path");
 const fs = require("fs");
 const express = require("express");
@@ -14,6 +13,17 @@ const createParkingSearchRouter = require("./routes/parkingSearch");
 const pool = require("./db");
 
 const app = express();
+
+app.disable("x-powered-by");
+
+app.use((req, res, next) => {
+  res.set({
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "same-origin"
+  });
+
+  next();
+});
 
 // Trust Render's HTTPS reverse proxy in production.
 if (process.env.NODE_ENV === "production") {
@@ -32,46 +42,31 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+// Register backend API routes.
+app.use("/api/parking-spaces", createParkingSearchRouter(pool));
+app.use("/api", reservationRoutes(pool));
+app.use("/api", authRoutes);
+app.use("/api", loginRoutes);
+app.use("/api", passwordResetRoutes(pool));
+app.use("/api", profileRoutes(pool));
+app.use("/api", adminParkingRoutes(pool));
 
- // Register backend API routes.
-
- // Week 9: Parking search and date filtering.
- app.use(
-   "/api/parking-spaces",
-   createParkingSearchRouter(pool)
- );
-
- // Existing backend routes.
- app.use("/api", reservationRoutes(pool));
- app.use("/api", authRoutes);
- app.use("/api", loginRoutes);
- app.use("/api", passwordResetRoutes(pool));
- app.use("/api", profileRoutes(pool));
- app.use("/api", adminParkingRoutes(pool));
-
-
-// Location of the React production build.
 const clientDist = path.join(__dirname, "../client/dist");
 
 // Serve the React application when the build exists.
 if (fs.existsSync(path.join(clientDist, "index.html"))) {
   app.use(express.static(clientDist));
 
-  // React handles frontend page navigation.
-  app.get(/.*/, (req, res, next) => {
-    // Do not return HTML for unknown API endpoints.
+  app.get(/.*/, (req, res) => {
     if (req.path === "/api" || req.path.startsWith("/api/")) {
       return res.status(404).json({
         message: "API endpoint not found."
       });
     }
 
-    return res.sendFile(
-      path.join(clientDist, "index.html")
-    );
+    return res.sendFile(path.join(clientDist, "index.html"));
   });
 } else {
-  // Display a simple message before the React build exists.
   app.get("/", (req, res) => {
     res.send("Welcome to Smart Parking!");
   });
