@@ -130,3 +130,21 @@ test("rejects a session after 16 minutes without requests", async () => {
   expect(response.status).toBe(401);
   expect(pool.query).not.toHaveBeenCalled();
 });
+test("authenticated activity renews the 15-minute idle timeout", async () => {
+  const login = await logIn(request(app));
+  expect(login.status).toBe(200);
+
+  const cookie = login.headers["set-cookie"][0].split(";")[0];
+  const start = Date.now();
+  const clock = jest.spyOn(Date, "now");
+
+  pool.query.mockResolvedValue({ rows: [publicUser] });
+
+  clock.mockReturnValue(start + 14 * 60 * 1000);
+  const active = await request(app).get("/api/me").set("Cookie", cookie);
+  expect(active.status).toBe(200);
+
+  clock.mockReturnValue(start + 16 * 60 * 1000);
+  const renewed = await request(app).get("/api/me").set("Cookie", cookie);
+  expect(renewed.status).toBe(200);
+});
