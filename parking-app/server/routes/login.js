@@ -48,6 +48,7 @@ router.post("/login", async (req, res, next) => {
         if (error) return next(error);
 
         const { password_hash, ...safeUser } = user;
+        res.set("X-Session-Idle-Ms", String(req.session.cookie.originalMaxAge));
 
         return res.json({
           message: "Logged in successfully.",
@@ -85,6 +86,7 @@ router.post("/logout", (req, res, next) => {
   req.session.destroy((error) => {
     if (error) return next(error);
 
+    res.removeHeader("X-Session-Idle-Ms");
     res.clearCookie("smartparking.sid", { path: "/" });
 
     return res.json({
