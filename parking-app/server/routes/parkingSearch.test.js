@@ -52,6 +52,22 @@ describe("Parking Search", () => {
     );
   });
 
+  test("binds the location filter as a SQL parameter", async () => {
+    const location = "O'Connor Municipal Garage";
+
+    const res = await request(app)
+      .get("/api/parking-spaces/search")
+      .query({ location });
+
+    expect(res.status).toBe(200);
+    expect(pool.query).toHaveBeenCalledTimes(1);
+
+    const [statement, values] = pool.query.mock.calls[0];
+    expect(statement).toContain("location ILIKE $1");
+    expect(statement).not.toContain(location);
+    expect(values).toEqual([`%${location}%`, 10, 0]);
+  });
+
   test("filters by date", async () => {
     const res = await request(app)
       .get("/api/parking-spaces/search?date=2099-10-30");
