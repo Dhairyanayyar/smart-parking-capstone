@@ -18,9 +18,16 @@ app.disable("x-powered-by");
 
 app.use((req, res, next) => {
   res.set({
-    "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "same-origin"
-  });
+  "Content-Security-Policy": [
+    "default-src 'self'",
+    "base-uri 'none'",
+    "object-src 'none'",
+    "frame-ancestors 'none'",
+    "form-action 'self'"
+  ].join("; "),
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "same-origin"
+});
 
   next();
 });

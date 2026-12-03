@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 import { api } from "./api";
 
@@ -39,9 +38,7 @@ export default function ParkingBooking({ onBooked, initialSpaceId }) {
       setSpaces(availableSpaces);
       return availableSpaces;
     } catch (error) {
-      showError(
-        error.message || "Unable to load parking spaces."
-      );
+      showError(error.message || "Unable to load parking spaces.");
     } finally {
       setLoadingSpaces(false);
     }
@@ -50,7 +47,9 @@ export default function ParkingBooking({ onBooked, initialSpaceId }) {
   useEffect(() => {
     loadSpaces().then((availableSpaces) => {
       if (initialSpaceId == null || !availableSpaces) return;
+
       const space = availableSpaces.find((item) => item.id === initialSpaceId);
+
       if (space) {
         selectSpace(space);
       } else {
@@ -87,13 +86,8 @@ export default function ParkingBooking({ onBooked, initialSpaceId }) {
     const availableFrom = formatTime(selected.available_from);
     const availableUntil = formatTime(selected.available_until);
 
-    if (
-      startTime < availableFrom ||
-      endTime > availableUntil
-    ) {
-      showError(
-        "Please select a time within the parking space availability."
-      );
+    if (startTime < availableFrom || endTime > availableUntil) {
+      showError("Please select a time within the parking space availability.");
       return;
     }
 
@@ -126,13 +120,9 @@ export default function ParkingBooking({ onBooked, initialSpaceId }) {
           "This parking space is already booked for the selected time. Please choose another time or parking space."
         );
       } else if (error.status === 401) {
-        showError(
-          "Your session has expired. Please sign in again."
-        );
+        showError("Your session has expired. Please sign in again.");
       } else {
-        showError(
-          error.message || "Unable to complete booking."
-        );
+        showError(error.message || "Unable to complete booking.");
       }
     } finally {
       setLoading(false);
@@ -146,23 +136,7 @@ export default function ParkingBooking({ onBooked, initialSpaceId }) {
       {message && (
         <p
           role={messageType === "error" ? "alert" : "status"}
-          style={{
-            color:
-              messageType === "error"
-                ? "#b91c1c"
-                : "#15803d",
-            backgroundColor:
-              messageType === "error"
-                ? "#fef2f2"
-                : "#f0fdf4",
-            padding: "12px",
-            borderRadius: "8px",
-            border: `1px solid ${
-              messageType === "error"
-                ? "#fecaca"
-                : "#bbf7d0"
-            }`
-          }}
+          className={`booking-notice ${messageType}`}
         >
           {message}
         </p>
@@ -178,23 +152,14 @@ export default function ParkingBooking({ onBooked, initialSpaceId }) {
 
       {!loadingSpaces &&
         spaces.map((space) => (
-          <div
-            className="reservation-card"
-            key={space.id}
-          >
+          <div className="reservation-card" key={space.id}>
             <h3>
               {space.location} - {space.space_number}
             </h3>
 
             <p>Address: {space.address}</p>
-
-            <p>
-              Price: ${space.price_per_hour}/hour
-            </p>
-
-            <p>
-              Date: {formatDate(space.available_date)}
-            </p>
+            <p>Price: ${space.price_per_hour}/hour</p>
+            <p>Date: {formatDate(space.available_date)}</p>
 
             <p>
               Available: {formatTime(space.available_from)}
@@ -221,9 +186,7 @@ export default function ParkingBooking({ onBooked, initialSpaceId }) {
           </p>
 
           <div className="field">
-            <label htmlFor="bookingStart">
-              Start Time
-            </label>
+            <label htmlFor="bookingStart">Start Time</label>
 
             <input
               id="bookingStart"
@@ -233,16 +196,12 @@ export default function ParkingBooking({ onBooked, initialSpaceId }) {
               min={formatTime(selected.available_from)}
               max={formatTime(selected.available_until)}
               disabled={loading}
-              onChange={(event) =>
-                setStartTime(event.target.value)
-              }
+              onChange={(event) => setStartTime(event.target.value)}
             />
           </div>
 
           <div className="field">
-            <label htmlFor="bookingEnd">
-              End Time
-            </label>
+            <label htmlFor="bookingEnd">End Time</label>
 
             <input
               id="bookingEnd"
@@ -252,19 +211,12 @@ export default function ParkingBooking({ onBooked, initialSpaceId }) {
               min={formatTime(selected.available_from)}
               max={formatTime(selected.available_until)}
               disabled={loading}
-              onChange={(event) =>
-                setEndTime(event.target.value)
-              }
+              onChange={(event) => setEndTime(event.target.value)}
             />
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-          >
-            {loading
-              ? "Booking..."
-              : "Confirm Booking"}
+          <button type="submit" disabled={loading}>
+            {loading ? "Booking..." : "Confirm Booking"}
           </button>
         </form>
       )}
