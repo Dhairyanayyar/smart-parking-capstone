@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { api } from "./api";
 import "./ParkingSearch.css";
 
 export default function ParkingSearch({ onSelect }) {
@@ -19,19 +20,12 @@ export default function ParkingSearch({ onSelect }) {
       if (filters.location) {
         params.set("location", filters.location);
       }
+
       if (filters.date) {
         params.set("date", filters.date);
       }
 
-      const response = await fetch(`/api/parking-spaces/search?${params}`, {
-        credentials: "include"
-      });
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || data.message || "Unable to search parking spaces.");
-      }
-
+      const data = await api(`/parking-spaces/search?${params}`);
       setResults(data);
     } catch (error) {
       setResults(null);

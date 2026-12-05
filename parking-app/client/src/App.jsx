@@ -9,6 +9,7 @@ import { api } from "./api";
 export default function App() {
   const [mode, setMode] = useState("login");
   const [user, setUser] = useState(null);
+  const [sessionDeadline, setSessionDeadline] = useState(null);
   const [checking, setChecking] = useState(true);
   const [busy, setBusy] = useState(false);
 
@@ -42,6 +43,19 @@ export default function App() {
     });
   }
 
+  // Renew the client timer when the API renews the session.
+  useEffect(() => {
+    function recordSessionActivity(event) {
+      setSessionDeadline(Date.now() + event.detail);
+    }
+
+    window.addEventListener("session-activity", recordSessionActivity);
+
+    return () => {
+      window.removeEventListener("session-activity", recordSessionActivity);
+    };
+  }, []);
+
   // Checks whether the user already has a login session.
   useEffect(() => {
     api("/me")
@@ -54,22 +68,25 @@ export default function App() {
       .finally(() => setChecking(false));
   }, []);
 
-  // Expires the client session display after 15 minutes.
+  // Return to sign-in when the session deadline is reached.
   useEffect(() => {
-    if (!user) return;
+    if (!user || sessionDeadline === null) return;
 
     const timer = setTimeout(() => {
       setUser(null);
+      setSessionDeadline(null);
+      setReservations([]);
+      setSelectedSpaceId(null);
       setScreen("account");
 
       setNotice({
         type: "error",
         text: "Session expired. Please sign in again."
       });
-    }, 15 * 60 * 1000);
+    }, Math.max(0, sessionDeadline - Date.now()));
 
     return () => clearTimeout(timer);
-  }, [user]);
+  }, [user, sessionDeadline]);
 
   // Switches between registration and login.
   function switchMode() {
@@ -136,6 +153,7 @@ export default function App() {
       await api("/logout", "POST");
 
       setUser(null);
+      setSessionDeadline(null);
       setReservations([]);
       setScreen("account");
 
