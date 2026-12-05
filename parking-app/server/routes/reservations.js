@@ -1,4 +1,3 @@
-
 const express = require("express");
 
 module.exports = (pool) => {
@@ -40,7 +39,7 @@ module.exports = (pool) => {
         parkingSpaces: result.rows
       });
     } catch (error) {
-      console.error("Parking search error:", error.message);
+      console.error("Parking search error:", error.code || error.name);
 
       return res.status(500).json({
         message: "Unable to load parking spaces."
@@ -206,11 +205,11 @@ module.exports = (pool) => {
         try {
           await client.query("ROLLBACK");
         } catch (rollbackError) {
-          console.error("Rollback failed:", rollbackError.message);
+          console.error("Rollback failed:", rollbackError.code || rollbackError.name);
         }
       }
 
-      console.error("Booking error:", error.message);
+      console.error("Booking error:", error.code || error.name);
 
       return res.status(500).json({
         message: "Unable to create parking reservation."
@@ -246,7 +245,7 @@ module.exports = (pool) => {
 
       return res.json({ reservation: result.rows[0] });
     } catch (error) {
-      console.error("Cancellation error:", error.message);
+      console.error("Cancellation error:", error.code || error.name);
       return res.status(500).json({ message: "Unable to cancel the reservation." });
     }
   });
@@ -278,7 +277,7 @@ module.exports = (pool) => {
         reservations: result.rows
       });
     } catch (error) {
-      console.error("Reservation history error:", error.message);
+      console.error("Reservation history error:", error.code || error.name);
 
       return res.status(500).json({
         message: "Unable to load reservation history."
