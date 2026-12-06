@@ -44,7 +44,7 @@ module.exports = (pool) => {
         user: result.rows[0]
       });
     } catch (error) {
-      console.error("Profile error:", error);
+      console.error("Profile error:", error.code || error.name);
 
       return res.status(500).json({
         message: "Unable to load profile."
@@ -113,7 +113,7 @@ module.exports = (pool) => {
         user: result.rows[0]
       });
     } catch (error) {
-      console.error("Profile update error:", error);
+      console.error("Profile update error:", error.code || error.name);
 
       return res.status(500).json({
         message: "Unable to update profile."
@@ -195,7 +195,7 @@ module.exports = (pool) => {
           message: "Password updated successfully."
         });
       } catch (error) {
-        console.error("Password update error:", error);
+        console.error("Password update error:", error.code || error.name);
 
         return res.status(500).json({
           message: "Unable to update password."

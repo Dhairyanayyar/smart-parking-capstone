@@ -91,7 +91,7 @@ module.exports = (pool) => {
           "If an account exists for that email, a password reset link has been sent."
       });
     } catch (error) {
-      console.error("Forgot password error:", error);
+      console.error("Forgot password error:", error.code || error.name);
 
       return res.status(500).json({
         message: "Unable to process password reset request."
@@ -180,7 +180,7 @@ module.exports = (pool) => {
         message: "Password reset successfully."
       });
     } catch (error) {
-      console.error("Reset password error:", error);
+      console.error("Reset password error:", error.code || error.name);
 
       return res.status(500).json({
         message: "Unable to reset password."

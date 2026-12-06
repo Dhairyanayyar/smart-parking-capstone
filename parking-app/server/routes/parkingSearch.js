@@ -112,7 +112,7 @@ function createParkingSearchRouter(pool) {
         totalPages: Math.ceil(total / PAGE_SIZE)
       });
     } catch (error) {
-      console.error("Parking search error:", error);
+      console.error("Parking search error:", error.code || error.name);
 
       return res.status(500).json({
         error: "Unable to search parking spaces"
