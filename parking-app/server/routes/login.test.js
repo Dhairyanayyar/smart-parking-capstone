@@ -44,6 +44,9 @@ test("logs in and remembers the user on the next request", async () => {
   expect(login.body.user).toEqual(publicUser);
   expect(login.headers["set-cookie"][0]).toContain("HttpOnly");
   expect(login.headers["set-cookie"][0]).toContain("SameSite=Lax");
+  const loginIdleMs = Number(login.headers["x-session-idle-ms"]);
+  expect(loginIdleMs).toBeGreaterThanOrEqual(899000);
+  expect(loginIdleMs).toBeLessThanOrEqual(900000);
 
   pool.query.mockResolvedValueOnce({ rows: [publicUser] });
 
@@ -51,6 +54,9 @@ test("logs in and remembers the user on the next request", async () => {
 
   expect(me.status).toBe(200);
   expect(me.body.user).toEqual(publicUser);
+  const meIdleMs = Number(me.headers["x-session-idle-ms"]);
+  expect(meIdleMs).toBeGreaterThanOrEqual(899000);
+  expect(meIdleMs).toBeLessThanOrEqual(900000);
 });
 
 test("rejects a wrong password", async () => {
