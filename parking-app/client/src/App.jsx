@@ -282,6 +282,10 @@ export default function App() {
 
   return (
     <div className="page">
+      <a className="skip-link" href="#main-content">
+        Skip to main content
+      </a>
+
       <header>
         <span
           className="logo"
@@ -293,7 +297,7 @@ export default function App() {
         Smart Parking
       </header>
 
-      <main className="card">
+      <main id="main-content" className="card" tabIndex={-1}>
         {screen === "forgot" || screen === "reset" ? (
           <PasswordReset fromLink={screen === "reset"} onBack={() => {
             if (screen === "reset") window.history.replaceState(null, "", "/");
