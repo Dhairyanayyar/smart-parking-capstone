@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { api } from "./api";
 
 export default function ParkingBooking({ onBooked, initialSpaceId }) {
@@ -10,6 +10,13 @@ export default function ParkingBooking({ onBooked, initialSpaceId }) {
   const [messageType, setMessageType] = useState("");
   const [loading, setLoading] = useState(false);
   const [loadingSpaces, setLoadingSpaces] = useState(true);
+  const bookingHeadingRef = useRef(null);
+
+  useEffect(() => {
+    if (selected) {
+      bookingHeadingRef.current?.focus();
+    }
+  }, [selected]);
 
   function formatDate(value) {
     return String(value || "").slice(0, 10);
@@ -179,7 +186,9 @@ export default function ParkingBooking({ onBooked, initialSpaceId }) {
 
       {selected && (
         <form onSubmit={bookParking}>
-          <h2>Confirm Reservation</h2>
+          <h2 ref={bookingHeadingRef} tabIndex={-1}>
+            Confirm Reservation
+          </h2>
 
           <p>
             {selected.location} - {selected.space_number}
