@@ -169,7 +169,7 @@ export default function App() {
   }
 
   // Retrieves the logged-in user's reservation history.
-  async function showReservations() {
+  async function showReservations({ bookingConfirmed = false } = {}) {
     setLoadingReservations(true);
     setNotice(null);
 
@@ -178,6 +178,13 @@ export default function App() {
 
       setReservations(data.reservations);
       setScreen("reservations");
+
+      if (bookingConfirmed) {
+        setNotice({
+          type: "success",
+          text: "Parking booked successfully."
+        });
+      }
     } catch (error) {
       if (error.status === 401) {
         setUser(null);
@@ -356,7 +363,10 @@ export default function App() {
       Back to Account
     </button>
 
-    <ParkingBooking onBooked={showReservations} initialSpaceId={selectedSpaceId} />
+    <ParkingBooking
+      onBooked={() => showReservations({ bookingConfirmed: true })}
+      initialSpaceId={selectedSpaceId}
+    />
   </>
 ) : user && screen === "reservations" ? (
               <>
@@ -501,7 +511,7 @@ export default function App() {
 
                     <button
                       type="button"
-                      onClick={showReservations}
+                      onClick={() => showReservations()}
                       disabled={loadingReservations}
                       data-cy="view-reservations"
                     >
